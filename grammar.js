@@ -10,42 +10,105 @@
 module.exports = grammar({
   name: "qtpl",
 
-  extras: ($) => [/\s/, $.comment],
+  extras: ($) => [/\s/],
 
   rules: {
     source_file: ($) => repeat($._node),
 
     _node: ($) =>
-      choice($.template_function, $.go_code, $.output_statement, $.html),
-
-    template_function: ($) =>
-      seq(
-        "{% func",
-        field("name", $.identifier),
-        "(",
-        field("params", optional($._param_list)),
-        ")",
-        "%}",
-        repeat($._node),
-        "{% endfunc %}"
+      choice(
+        $.html,
+        $.comment_block,
+        $.func_statement,
+        $.for_statement,
+        $.if_statement,
+        $.switch_statement,
+        $.plain_statement,
+        $.stripspace_statement,
+        $.output_statement,
+        $.go_code
       ),
 
-    _param_list: ($) => seq($.parameter, repeat(seq(",", $.parameter))),
+    func_statement: ($) =>
+      seq(
+        /\{%-?\s*func/,
+        field("signature", $.go_fragment),
+        /-?%\}/,
+        repeat($._node),
+        /\{%-?\s*endfunc\s*-?%\}/
+      ),
 
-    parameter: ($) =>
-      seq(field("name", $.identifier), field("type", $.identifier)),
+    for_statement: ($) =>
+      seq(
+        /\{%-?\s*for/,
+        field("condition", $.go_fragment),
+        /-?%\}/,
+        repeat($._node),
+        /\{%-?\s*endfor\s*-?%\}/
+      ),
 
-    go_code: ($) => seq("{%", repeat(choice(/[^%]/, /%[^}]/)), "%}"),
+    if_statement: ($) =>
+      seq(
+        /\{%-?\s*if/,
+        field("condition", $.go_fragment),
+        /-?%\}/,
+        repeat($._node),
+        repeat($.elseif_statement),
+        optional($.else_statement),
+        /\{%-?\s*endif\s*-?%\}/
+      ),
+
+    elseif_statement: ($) =>
+      seq(
+        /\{%-?\s*elseif/,
+        field("condition", $.go_fragment),
+        /-?%\}/,
+        repeat($._node)
+      ),
+
+    else_statement: ($) => seq(/\{%-?\s*else\s*-?%\}/, repeat($._node)),
+
+    switch_statement: ($) =>
+      prec.left(1, seq(
+        /\{%-?\s*switch/,
+        field("expression", $.go_fragment),
+        /-?%\}/,
+        repeat($.case_statement),
+        /\{%-?\s*endswitch\s*-?%\}/
+      )),
+
+    case_statement: ($) =>
+      prec.right(0, seq(
+        /\{%-?\s*(case|default)/,
+        $.go_fragment,
+        /-?%\}/,
+        repeat($._node)
+      )),
+
+    plain_statement: ($) =>
+      seq(/\{%-?\s*plain\s*-?%\}/, repeat($._node), /\{%-?\s*endplain\s*-?%\}/),
+
+    stripspace_statement: ($) =>
+      seq(
+        /\{%-?\s*(stripspace|collapsespace)\s*-?%\}/,
+        repeat($._node),
+        /\{%-?\s*end(stripspace|collapsespace)\s*-?%\}/
+      ),
 
     output_statement: ($) =>
-      seq("{%=", field("value", choice($.identifier, $.string_literal)), "%}"),
+      seq(
+        /\{%-?(s|(du?l?)|(f(\.[0-9]+)?)|z|((q|j|u)z?)|v|-)?=?/,
+        $.go_fragment,
+        /-?%\}/
+      ),
 
-    comment: ($) => seq("{%", "comment", repeat(choice(/[^%]/, /%[^}]/)), "%}"),
+    go_code: ($) => seq(/\{%-?/,
+        $.go_fragment, /-?%\}/),
 
-    identifier: ($) => /[a-zA-Z_][a-zA-Z0-9_]*/,
+    go_fragment: () => prec.right(repeat1(choice(/[^%]/, /%[^}]/))),
 
-    string_literal: ($) => seq('"', repeat(choice(/[^\"]/, /\\\"/)), '"'),
+    comment_block: ($) => seq('{% comment %}', /(?:.|\s)*?/, '{% endcomment %}'),
 
-    html: ($) => /[^<{]+/,
+    html: () => /([^{]|\{[^%])+/,
   },
 });
