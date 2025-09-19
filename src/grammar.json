@@ -51,6 +51,10 @@
         {
           "type": "SYMBOL",
           "name": "go_code"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "go_import"
         }
       ]
     },
@@ -339,11 +343,36 @@
       "members": [
         {
           "type": "PATTERN",
-          "value": "\\{%-?"
+          "value": "\\{%-?\\s*code"
         },
         {
-          "type": "SYMBOL",
-          "name": "go_fragment"
+          "type": "FIELD",
+          "name": "body",
+          "content": {
+            "type": "SYMBOL",
+            "name": "go_fragment"
+          }
+        },
+        {
+          "type": "PATTERN",
+          "value": "-?%\\}"
+        }
+      ]
+    },
+    "go_import": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "PATTERN",
+          "value": "\\{%-?\\s*import"
+        },
+        {
+          "type": "FIELD",
+          "name": "body",
+          "content": {
+            "type": "SYMBOL",
+            "name": "go_fragment"
+          }
         },
         {
           "type": "PATTERN",
