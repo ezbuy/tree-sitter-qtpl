@@ -1,0 +1,40 @@
+{
+  "$schema": "https://tree-sitter.github.io/tree-sitter/assets/schemas/config.schema.json",
+  "grammars": [
+    {
+      "name": "qtpl",
+      "camelcase": "Qtpl",
+      "title": "quicktemplate",
+      "scope": "source.qtpl",
+      "file-types": [
+        "qtpl"
+      ],
+      "injection-regex": "^qtpl$",
+      "class-name": "TreeSitterQtpl"
+    }
+  ],
+  "metadata": {
+    "version": "0.1.0",
+    "license": "MIT",
+    "description": "the tree-sitter binding for valyala/quicktemplate",
+    "authors": [
+      {
+        "name": "Nace Sc",
+        "email": "scbizu@gmail.com",
+        "url": "https://github.com/scbizu"
+      }
+    ],
+    "links": {
+      "repository": "https://github.com/valyala/quicktemplate"
+    }
+  },
+  "bindings": {
+    "c": true,
+    "go": true,
+    "node": true,
+    "python": true,
+    "rust": true,
+    "swift": true,
+    "zig": false
+  }
+}
